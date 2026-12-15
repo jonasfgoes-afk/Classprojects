@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Missão IA na Prática Docente — Quiz Interativo</title>
+  <style>
+    :root {
+      --bg-dark: #0b1020;
+      --bg-panel: #151c33;
+      --bg-card: #1e2746;
+      --border-color: #34457a;
+      --text-main: #f0f4ff;
+      --text-muted: #a7b6e0;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --selected-bg: #f59e0b;
+      --selected-border: #fbbf24;
+      --selected-text: #1a1300;
+      --correct-bg: #16a34a;
+      --correct-border: #4ade80;
+      --correct-text: #ffffff;
+      --wrong-bg: #dc2626;
+      --wrong-border: #f87171;
+      --wrong-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.12) 0%, transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.12) 0%, transparent 35%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .quiz-container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--bg-panel);
+      border: 2px solid var(--border-color);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.15);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .quiz-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 18px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .quiz-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 12px var(--accent-glow);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .progress-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 0 10px var(--accent-glow);
+      white-space: nowrap;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 10px;
+      background: #0a0f1f;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 5%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .question-text {
+      font-size: 1.25rem;
+      line-height: 1.5;
+      font-weight: 600;
+      margin-bottom: 22px;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px 20px;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 1.08rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .option-letter {
+      background: #0f172a;
+      color: var(--accent);
+      border: 1px solid var(--border-color);
+      font-weight: 800;
+      font-size: 1rem;
+      min-width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .option-btn:hover:not(.locked) {
+      border-color: var(--accent);
+      background: #25335c;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .option-btn.selected {
+      background: var(--selected-bg);
+      border-color: var(--selected-border);
+      color: var(--selected-text);
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+
+    .option-btn.selected .option-letter {
+      background: #1a1300;
+      color: #fbbf24;
+      border-color: #1a1300;
+    }
+
+    .option-btn.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(22, 163, 74, 0.5);
+    }
+
+    .option-btn.correct .option-letter {
+      background: #052e16;
+      color: #4ade80;
+      border-color: #4ade80;
+    }
+
+    .option-btn.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(220, 38, 38, 0.5);
+    }
+
+    .option-btn.wrong .option-letter {
+      background: #450a0a;
+      color: #fca5a5;
+      border-color: #f87171;
+    }
+
+    .option-btn.locked {
+      cursor: default;
+      transform: none;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 20px;
+      border: 2px solid transparent;
+    }
+
+    .feedback-box.show {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .feedback-box.success {
+      background: rgba(22, 163, 74, 0.18);
+      border-color: #4ade80;
+      color: #bbf7d0;
+    }
+
+    .feedback-box.error {
+      background: rgba(220, 38, 38, 0.18);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .actions-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      min-height: 54px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 26px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-confirm {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1a1300;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+      display: none;
+    }
+
+    .btn-confirm.show {
+      display: inline-flex;
+      animation: popIn 0.2s ease;
+    }
+
+    .btn-confirm:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+      display: none;
+    }
+
+    .btn-next.show {
+      display: inline-flex;
+      animation: popIn 0.2s ease;
+    }
+
+    .btn-next:hover {
+      filter: brightness(1.08);
+    }
+
+    .result-screen {
+      display: none;
+      text-align: center;
+      padding: 24px 12px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .result-screen.show {
+      display: block;
+    }
+
+    .result-title {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 12px;
+      text-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .result-score {
+      font-size: 3.2rem;
+      font-weight: 900;
+      color: #fbbf24;
+      margin: 16px 0;
+      text-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+    }
+
+    .result-message {
+      font-size: 1.25rem;
+      line-height: 1.5;
+      color: var(--text-main);
+      max-width: 620px;
+      margin: 0 auto 28px auto;
+      background: var(--bg-card);
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-restart {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 6px 22px rgba(168, 85, 247, 0.45);
+      padding: 16px 34px;
+      font-size: 1.2rem;
+    }
+
+    .btn-restart:hover {
+      filter: brightness(1.1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 640px) {
+      .quiz-container {
+        padding: 18px;
+        border-radius: 18px;
+      }
+      .quiz-title {
+        font-size: 1.15rem;
+      }
+      .question-text {
+        font-size: 1.08rem;
+        padding: 14px;
+      }
+      .option-btn {
+        font-size: 1rem;
+        padding: 14px;
+      }
+      .btn {
+        width: 100%;
+      }
+      .actions-row {
+        flex-direction: column;
+      }
+      .result-score {
+        font-size: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-container">
+    <!-- Cabeçalho -->
+    <div class="quiz-header" id="quizHeader">
+      <div class="title-row">
+        <div class="quiz-title">IA na Prática Docente</div>
+        <div class="progress-badge" id="progressBadge">Pergunta 1 de 20</div>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </div>
+
+    <!-- Área do Quiz -->
+    <div id="questionArea">
+      <div class="question-text" id="questionText"></div>
+      <div class="options-list" id="optionsList"></div>
+      <div class="feedback-box" id="feedbackBox"></div>
+      <div class="actions-row">
+        <button class="btn btn-confirm" id="confirmBtn">Confirmar Resposta ✔️</button>
+        <button class="btn btn-next" id="nextBtn">Próxima Pergunta ➡️</button>
+      </div>
+    </div>
+
+    <!-- Tela de Resultado Final -->
+    <div class="result-screen" id="resultScreen">
+      <div class="result-title">Missão Concluída!</div>
+      <div class="result-score" id="finalScore">0 de 20</div>
+      <div class="result-message" id="finalMessage"></div>
+      <button class="btn btn-restart" id="restartBtn">Reiniciar Quiz 🔄</button>
+    </div>
+  </div>
+
+  <script>
+    const questionsData = [
+      {
+        question: "Qual é o tema e a proposta da oficina apresentada no material?",
+        correct: "Inteligência Artificial na Prática Docente: oficina prática de 120 minutos, com foco em construindo seus próprios recursos educacionais.",
+        distractors: [
+          "Inteligência Artificial na Prática Docente: oficina teórica de 60 minutos, voltada exclusivamente para a história da computação.",
+          "Ferramentas de Automação Escolar: oficina prática de 120 minutos, focada apenas em planilhas de controle de frequência.",
+          "Culinária Digital Avançada: oficina prática de 120 minutos para aprender a preparar receita de bolo sem usar instruções."
+        ],
+        feedback: "Exato! O material apresenta a oficina prática de 120 minutos: construindo seus próprios recursos educacionais."
+      },
+      {
+        question: "De acordo com o Módulo de Recursos 'A IA no Dia a Dia: Ferramentas e Serviços', quais ferramentas de IA são listadas?",
+        correct: "Gemini, ChatGPT, Meta AI, Claude, DeepSeek e Gemini Notebooks.",
+        distractors: [
+          "Gemini, ChatGPT, Meta AI, Claude, DeepSeek e Microsoft Excel.",
+          "Gemini, ChatGPT, Instagram AI, Claude, DeepSeek e Google Tradutor.",
+          "Gemini, ChatGPT, Meta AI, Claude, DeepSeek e Liquidificador Inteligente 3000."
+        ],
+        feedback: "Correto! São listadas: Gemini, ChatGPT, Meta AI, Claude, DeepSeek e Gemini Notebooks como ferramentas de IA."
+      },
+      {
+        question: "Qual afirmação sobre a Inteligência Artificial no apoio ao docente está fiel ao texto do material?",
+        correct: "A Inteligência Artificial não é mágica de cinema; é uma ferramenta prática, acessível e pronta para auxiliar no planejamento e na execução das aulas.",
+        distractors: [
+          "A Inteligência Artificial é mágica de cinema; é uma ferramenta complexa, inacessível e restrita à execução das aulas.",
+          "A Inteligência Artificial é uma ferramenta teórica, difícil e pronta para substituir integralmente o planejamento docente.",
+          "A Inteligência Artificial é uma varinha de condão digital que faz o café do professor e corrige provas enquanto ele dorme."
+        ],
+        feedback: "Muito bem! A IA não é mágica de cinema; é uma ferramenta prática, acessível e pronta para auxiliar no planejamento e na execução das aulas."
+      },
+      {
+        question: "No slide 'O que é um Algoritmo?', quais exemplos práticos são usados para ilustrar instruções exatas?",
+        correct: "A Receita de Bolo (1. Ingredientes, 2. Modo de Preparo) e a montagem de um móvel, com o aviso: 'Atenção: Se você parafusar o fundo antes de montar as laterais, o móvel não encaixa.'",
+        distractors: [
+          "A criação de um poema livre e a improvisação de uma música, sem ordem predefinida.",
+          "A lista de compras do supermercado e a fotografia de uma paisagem sem manual.",
+          "A dança da chuva e o mapa do tesouro perdido do pirata."
+        ],
+        feedback: "Perfeito! A receita de bolo e o manual de montagem ilustram instruções exatas e sequência rigorosa."
+      },
+      {
+        question: "Qual é a definição de PREVISIBILIDADE apresentada no contexto de algoritmos?",
+        correct: "Instruções exatas → Sequência rigorosa → Resultado idêntico.",
+        distractors: [
+          "Instruções vagas → Sequência aleatória → Resultado surpreendente.",
+          "Instruções exatas → Sequência flexível → Resultado probabilístico.",
+          "Instruções secretas → Sequência de sorte → Resultado dependente do horóscopo."
+        ],
+        feedback: "Isso mesmo! PREVISIBILIDADE significa: Instruções exatas → Sequência rigorosa → Resultado idêntico."
+      },
+      {
+        question: "Como o slide 'Algoritmo Tradicional vs. Inteligência Artificial' caracteriza o Algoritmo Tradicional?",
+        correct: "Regra Rígida, baseada na lógica 'Se X acontecer, então faça Y.'",
+        distractors: [
+          "Teias de algoritmos de aprendizado, com reconhecimento de padrões e adaptação a situações inéditas.",
+          "Decisão Probabilística, em que o sistema pesa probabilidades em vez de seguir um caminho único pré-programado.",
+          "Oráculo Mágico, que adivinha o futuro usando uma bola de cristal digital."
+        ],
+        feedback: "Correto! O algoritmo tradicional é uma Regra Rígida: Se X acontecer, então faça Y."
+      },
+      {
+        question: "O que caracteriza a Inteligência Artificial em contraste com o Algoritmo Tradicional?",
+        correct: "Teias de algoritmos de aprendizado, com reconhecimento de padrões e adaptação a situações inéditas, gerando decisão probabilística.",
+        distractors: [
+          "Regra Rígida, com instruções exatas, sequência rigorosa e resultado idêntico sem adaptação.",
+          "Um caminho único pré-programado que não reconhece padrões nem lida com situações inéditas.",
+          "Uma inteligência alienígena que só responde se você digitar em klingon."
+        ],
+        feedback: "Excelente! A IA opera por teias de algoritmos de aprendizado, reconhecendo padrões e adaptando-se a situações inéditas."
+      },
+      {
+        question: "O que significa 'DECISÃO PROBABILÍSTICA' no contexto da Inteligência Artificial?",
+        correct: "O sistema pesa probabilidades em vez de seguir um caminho único pré-programado.",
+        distractors: [
+          "O sistema segue um caminho único pré-programado sem calcular probabilidades.",
+          "O sistema decide sempre por sorteio aleatório sem pesos ou padrões.",
+          "O sistema joga um dado de 100 lados e escolhe a resposta que cair de pé."
+        ],
+        feedback: "Muito bem! Na decisão probabilística, o sistema pesa probabilidades em vez de seguir um caminho único pré-programado."
+      },
+      {
+        question: "Qual é a descrição da 'Pesquisa no Google Antigo' no slide sobre a mudança de paradigma?",
+        correct: "A caça à informação: o usuário garimpa em dezenas de páginas, com links e palavras-chave (página 1 de 50).",
+        distractors: [
+          "Síntese, contexto e diálogo: a resposta vem processada e pronta para interação.",
+          "A resposta vem processada em um único parágrafo, sem necessidade de garimpar links.",
+          "O usuário encontra a resposta pronta no fundo do baú do Google."
+        ],
+        feedback: "Correto! No Google Antigo era 'A caça à informação: O usuário garimpa em dezenas de páginas.'"
+      },
+      {
+        question: "Qual é a característica da 'Pesquisa com IA' segundo o material?",
+        correct: "Síntese, contexto e diálogo: a resposta vem processada e pronta para interação.",
+        distractors: [
+          "A caça à informação: o usuário garimpa em dezenas de páginas e links.",
+          "Apenas uma lista de links azuis sem qualquer contexto ou diálogo.",
+          "A IA responde por telepatia antes mesmo de o usuário digitar."
+        ],
+        feedback: "Isso mesmo! Na pesquisa com IA temos síntese, contexto e diálogo: a resposta vem processada e pronta para interação."
+      },
+      {
+        question: "Como a IA lê o texto segundo o slide 'O que são Tokens?'",
+        correct: "A IA não lê palavras inteiras; ela fatia textos, imagens e arquivos em pequenos pedaços chamados tokens (sílabas, radicais, espaços ou pontuações).",
+        distractors: [
+          "A IA lê palavras inteiras e frases completas de uma só vez, sem dividir em pedaços.",
+          "A IA lê apenas textos, ignorando imagens, arquivos, espaços e pontuações.",
+          "A IA lê o texto com uma lupa gigante e conta as letras uma por uma com o dedo."
+        ],
+        feedback: "Perfeito! A IA fatia textos, imagens e arquivos em pequenos pedaços chamados tokens (sílabas, radicais, espaços ou pontuações)."
+      },
+      {
+        question: "Qual é a medida aproximada de 1 token em português, conforme o material?",
+        correct: "1 token ≈ 3 a 4 caracteres; palavras longas são quebradas em partes (ex.: 'professor' = 2 tokens).",
+        distractors: [
+          "1 token = 1 página inteira; palavras curtas nunca são quebradas.",
+          "1 token ≈ 10 a 20 caracteres; 'professor' = 1 único token.",
+          "1 token = 1 xícara de café; 'professor' = 2 xícaras cheias."
+        ],
+        feedback: "Correto! Em português, 1 token ≈ 3 a 4 caracteres, e palavras longas como 'professor' são quebradas em 2 tokens."
+      },
+      {
+        question: "O que compõe a conta 'Entrada + Saída' na soma total de tokens?",
+        correct: "A conta soma o que você envia (Prompt + Anexos) e o que a IA gera na resposta.",
+        distractors: [
+          "A conta soma apenas o que a IA gera na resposta, ignorando o prompt e os anexos.",
+          "A conta soma apenas o prompt enviado, desconsiderando anexos e a resposta da IA.",
+          "A conta soma quantos cliques de mouse e suspiros o professor deu durante o chat."
+        ],
+        feedback: "Muito bem! Entrada + Saída soma o que você envia (Prompt + Anexos) e o que a IA gera na resposta."
+      },
+      {
+        question: "O que é o Efeito 'Bola de Neve' no consumo de tokens?",
+        correct: "A cada nova pergunta, a IA reenvia todo o histórico da conversa para manter a memória, multiplicando o consumo.",
+        distractors: [
+          "A cada nova pergunta, a IA apaga todo o histórico anterior para economizar memória.",
+          "O consumo de tokens diminui à medida que a conversa fica mais longa.",
+          "É quando a IA começa a pedir agasalho e chocolate quente porque a conversa esfriou."
+        ],
+        feedback: "Exato! No efeito bola de neve, a cada nova pergunta a IA reenvia todo o histórico da conversa para manter a memória, multiplicando o consumo."
+      },
+      {
+        question: "Por que o conceito de tokens importa para o uso das ferramentas de IA?",
+        correct: "O limite de memória das ferramentas (janela de contexto) e as cotas gratuitas são medidos em tokens.",
+        distractors: [
+          "As cotas gratuitas são medidas em gigabytes de armazenamento no HD do computador.",
+          "O limite de memória é medido em quantidade de páginas impressas em papel A4.",
+          "Porque os tokens são moedas físicas que precisam ser recarregadas na tomada."
+        ],
+        feedback: "Isso mesmo! O limite de memória das ferramentas (janela de contexto) e as cotas gratuitas são medidos em tokens."
+      },
+      {
+        question: "Qual é a primeira dica de 'Uso Inteligente: Como Economizar Tokens'?",
+        correct: "Abra um 'Novo Chat' por assunto: mudou de turma ou atividade? Inicie uma conversa limpa para não carregar o peso do histórico anterior.",
+        distractors: [
+          "Continue sempre no mesmo chat, pois conversas longas não afetam o consumo.",
+          "Abra um novo chat a cada palavra digitada para isolar cada termo.",
+          "Abra um novo chat somente nas sextas-feiras 13 após fazer uma figa para o robô."
+        ],
+        feedback: "Correto! A dica 1 é abrir um 'Novo Chat' por assunto para não carregar o peso do histórico anterior."
+      },
+      {
+        question: "Por que se deve 'Ser direto no comando' ao usar ferramentas de IA?",
+        correct: "Evite saudações longas ou mensagens apenas de cortesia ('obrigado'), pois elas reprocessam todo o chat.",
+        distractors: [
+          "Porque a IA se ofende com mensagens de cortesia e bloqueia a conta.",
+          "Porque saudações longas melhoram a qualidade técnica das respostas e economizam tokens.",
+          "Porque dizer 'obrigado' faz a IA cobrar uma taxa extra em tokens de gratidão."
+        ],
+        feedback: "Muito bem! Evite saudações longas ou mensagens apenas de cortesia, pois elas reprocessam todo o chat."
+      },
+      {
+        question: "Qual é a 'Dica de Ouro' para economizar tokens ao usar PDFs ou textos longos?",
+        correct: "Copie e cole apenas o trecho necessário em vez de anexar o arquivo inteiro.",
+        distractors: [
+          "Anexe sempre o arquivo PDF completo, pois o tamanho do arquivo não consome tokens.",
+          "Envie o PDF inteiro em partes separadas, uma página por mensagem, para não perder o contexto.",
+          "Imprima o PDF, tire uma foto tremida e peça para a IA adivinhar o conteúdo."
+        ],
+        feedback: "Perfeito! A dica de ouro é copiar e colar apenas o trecho necessário em vez de anexar o arquivo inteiro."
+      },
+      {
+        question: "O que deve ser feito se a resposta da IA não ficou boa, segundo a dica 4?",
+        correct: "Use o botão 'Editar' (lápis) e edite seu prompt original em vez de enviar uma nova mensagem corrigindo.",
+        distractors: [
+          "Envie uma nova mensagem corrigindo o erro, mesmo que isso reprocesse todo o histórico.",
+          "Apague o chat e comece tudo de novo sem alterar o prompt original.",
+          "Grite com o monitor e bata o lápis na mesa para a IA se comportar."
+        ],
+        feedback: "Correto! Use o botão 'Editar' (lápis) para editar seu prompt original em vez de enviar uma nova mensagem corrigindo."
+      },
+      {
+        question: "No exemplo do 'Behavior App', qual é o comando do professor (prompt) para criar o aplicativo web em HTML único?",
+        correct: "Crie um aplicativo web em HTML único para gestão de comportamento. O sistema deve permitir a atribuição de comportamentos apropriados e inapropriados para alunos, gerando relatórios individuais e da turma ao final da semana.",
+        distractors: [
+          "Crie um aplicativo web em HTML único para gestão de comportamento, focado apenas em notas bimestrais e frequência escolar, sem relatórios de comportamento.",
+          "Crie um jogo em HTML único para gestão de comportamento, onde alunos ganham pontos por comportamentos apropriados e perdem vidas por inapropriados.",
+          "Crie um aplicativo em HTML único que faça bolo de cenoura e atribua notas de sabor aos alunos da turma ao final da semana."
+        ],
+        feedback: "Excelente! O prompt inicial pede um aplicativo web em HTML único para gestão de comportamento, com atribuição de comportamentos apropriados e inapropriados e geração de relatórios individuais e da turma ao final da semana."
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let shuffledOptions = [];
+    let selectedOptionIndex = null;
+    let score = 0;
+    let isConfirmed = false;
+
+    const progressBadge = document.getElementById('progressBadge');
+    const progressBar = document.getElementById('progressBar');
+    const questionText = document.getElementById('questionText');
+    const optionsList = document.getElementById('optionsList');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const confirmBtn = document.getElementById('confirmBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const questionArea = document.getElementById('questionArea');
+    const resultScreen = document.getElementById('resultScreen');
+    const finalScore = document.getElementById('finalScore');
+    const finalMessage = document.getElementById('finalMessage');
+    const restartBtn = document.getElementById('restartBtn');
+    const quizHeader = document.getElementById('quizHeader');
+
+    const letters = ['A', 'B', 'C', 'D'];
+
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderQuestion() {
+      isConfirmed = false;
+      selectedOptionIndex = null;
+
+      const q = questionsData[currentQuestionIndex];
+      progressBadge.textContent = `Pergunta ${currentQuestionIndex + 1} de ${questionsData.length}`;
+      progressBar.style.width = `${((currentQuestionIndex + 1) / questionsData.length) * 100}%`;
+
+      questionText.textContent = q.question;
+
+      // Monta as 4 alternativas e embaralha
+      const allOptions = [
+        { text: q.correct, isCorrect: true },
+        ...q.distractors.map(d => ({ text: d, isCorrect: false }))
+      ];
+      shuffledOptions = shuffleArray(allOptions);
+
+      optionsList.innerHTML = '';
+      feedbackBox.className = 'feedback-box';
+      feedbackBox.textContent = '';
+      confirmBtn.classList.remove('show');
+      nextBtn.classList.remove('show');
+
+      shuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+        btn.dataset.index = idx;
+
+        const letterSpan = document.createElement('span');
+        letterSpan.className = 'option-letter';
+        letterSpan.textContent = letters[idx];
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = opt.text;
+
+        btn.appendChild(letterSpan);
+        btn.appendChild(textSpan);
+
+        btn.addEventListener('click', () => selectOption(idx, btn));
+        optionsList.appendChild(btn);
+      });
+    }
+
+    function selectOption(index, btnElement) {
+      if (isConfirmed) return;
+
+      selectedOptionIndex = index;
+
+      const allBtns = optionsList.querySelectorAll('.option-btn');
+      allBtns.forEach(b => b.classList.remove('selected'));
+
+      btnElement.classList.add('selected');
+      confirmBtn.classList.add('show');
+    }
+
+    function confirmAnswer() {
+      if (selectedOptionIndex === null || isConfirmed) return;
+      isConfirmed = true;
+
+      const q = questionsData[currentQuestionIndex];
+      const allBtns = optionsList.querySelectorAll('.option-btn');
+      const selectedOpt = shuffledOptions[selectedOptionIndex];
+
+      allBtns.forEach((btn, idx) => {
+        btn.classList.add('locked');
+        btn.classList.remove('selected');
+
+        if (shuffledOptions[idx].isCorrect) {
+          btn.classList.add('correct');
+        } else if (idx === selectedOptionIndex && !selectedOpt.isCorrect) {
+          btn.classList.add('wrong');
+        }
+      });
+
+      if (selectedOpt.isCorrect) {
+        score++;
+        feedbackBox.textContent = q.feedback;
+        feedbackBox.className = 'feedback-box show success';
+      } else {
+        feedbackBox.textContent = `Resposta incorreta! A alternativa correta está destacada em verde. ${q.feedback}`;
+        feedbackBox.className = 'feedback-box show error';
+      }
+
+      confirmBtn.classList.remove('show');
+      nextBtn.classList.add('show');
+
+      if (currentQuestionIndex === questionsData.length - 1) {
+        nextBtn.textContent = 'Ver Resultado Final 🏆';
+      } else {
+        nextBtn.textContent = 'Próxima Pergunta ➡️';
+      }
+    }
+
+    function goToNext() {
+      if (currentQuestionIndex < questionsData.length - 1) {
+        currentQuestionIndex++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionArea.style.display = 'none';
+      quizHeader.style.display = 'none';
+      resultScreen.classList.add('show');
+
+      finalScore.textContent = `${score} de ${questionsData.length}`;
+
+      let msg = '';
+      if (score === 20) {
+        msg = 'Desempenho impecável! Você dominou todos os conceitos sobre Inteligência Artificial na Prática Docente, algoritmos, tokens e automação em sala de aula.';
+      } else if (score >= 16) {
+        msg = 'Excelente trabalho! Seu conhecimento sobre IA na prática docente está muito sólido. Releia os pontos em que errou e você estará pronto para aplicar tudo em sala.';
+      } else if (score >= 12) {
+        msg = 'Bom desempenho! Você já compreende a base conceitual, mas vale revisar o uso inteligente de tokens, decisão probabilística e os exemplos de algoritmos.';
+      } else if (score >= 8) {
+        msg = 'Você está no caminho certo! Aproveite para revisar o material completo, especialmente o funcionamento dos tokens e as diferenças entre algoritmo tradicional e IA.';
+      } else {
+        msg = 'Não desanime! A IA é uma ferramenta prática e acessível. Revise o conteúdo passo a passo e tente novamente — cada tentativa consolida o aprendizado.';
+      }
+
+      finalMessage.textContent = msg;
+    }
+
+    function restartQuiz() {
+      currentQuestionIndex = 0;
+      score = 0;
+      isConfirmed = false;
+      selectedOptionIndex = null;
+
+      resultScreen.classList.remove('show');
+      quizHeader.style.display = 'flex';
+      questionArea.style.display = 'block';
+
+      renderQuestion();
+    }
+
+    confirmBtn.addEventListener('click', confirmAnswer);
+    nextBtn.addEventListener('click', goToNext);
+    restartBtn.addEventListener('click', restartQuiz);
+
+    // Inicializa o quiz
+    renderQuestion();
+  </script>
+</body>
+</html>
